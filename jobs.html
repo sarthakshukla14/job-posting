@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Browse Jobs – NextHire</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .jobs-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 32px;
+      padding: 100px 0 80px;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .filters-sidebar {
+      position: sticky;
+      top: 90px;
+      height: fit-content;
+    }
+
+    .filter-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 16px;
+    }
+
+    .filter-panel h3 {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-panel h3 button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 600;
+    }
+
+    .checkbox-group { display: flex; flex-direction: column; gap: 12px; }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-secondary);
+      transition: var(--transition);
+    }
+
+    .checkbox-item:hover { color: var(--text-primary); }
+
+    .checkbox-item input[type="checkbox"] {
+      width: 18px; height: 18px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .checkbox-item input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .checkbox-item input[type="checkbox"]:checked::after {
+      content: '✓';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: #07091A;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .count-badge {
+      margin-left: auto;
+      font-size: 11px;
+      background: var(--bg-secondary);
+      padding: 2px 8px;
+      border-radius: 10px;
+      color: var(--text-muted);
+    }
+
+    .salary-range { margin-top: 12px; }
+    .salary-range input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .salary-range .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .jobs-main {}
+
+    .jobs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .jobs-count {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .jobs-count strong { color: var(--text-primary); }
+
+    .sort-select {
+      padding: 9px 40px 9px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: var(--font-body);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238892A4' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    .sort-select option { background: #0D1128; }
+
+    .jobs-search-bar {
+      margin-bottom: 24px;
+    }
+
+    .no-results {
+      text-align: center;
+      padding: 80px 24px;
+    }
+
+    .no-results .icon { font-size: 56px; margin-bottom: 16px; }
+    .no-results h3 { font-size: 22px; margin-bottom: 8px; }
+    .no-results p { color: var(--text-secondary); }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 48px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 14px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: var(--font-body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .page-btn.active { background: var(--accent); border-color: var(--accent); color: #07091A; font-weight: 700; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    @media (max-width: 900px) {
+      .jobs-layout { grid-template-columns: 1fr; }
+      .filters-sidebar { position: static; }
+      .filter-panel { display: none; }
+      .filter-panel.show { display: block; }
+    }
+
+    .mobile-filter-btn {
+      display: none;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .mobile-filter-btn { display: flex; }
+    }
+
+    .active-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .active-filter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .active-filter-tag button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">
+        <span class="dot"></span>Next<span>Hire</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="jobs.html">Browse Jobs</a>
+        <a href="post-job.html">Post a Job</a>
+        <a href="dashboard.html" id="dash-nav-link">Dashboard</a>
+        <a href="auth.html" id="auth-nav-link">Login</a>
+      </div>
+      <div class="nav-actions">
+        <a href="auth.html" class="btn btn-ghost btn-sm">Login</a>
+        <a href="post-job.html" class="btn btn-primary btn-sm">Post Job</a>
+      </div>
+      <button class="nav-hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="jobs-layout">
+
+      <!-- SIDEBAR FILTERS -->
+      <aside class="filters-sidebar">
+        <button class="btn btn-ghost btn-block mobile-filter-btn" onclick="toggleFilters()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          Show Filters
+        </button>
+
+        <!-- Category -->
+        <div class="filter-panel" id="category-filter-panel">
+          <h3>Category <button onclick="clearFilter('category')">Clear</button></h3>
+          <div class="checkbox-group" id="category-checkboxes">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Job Type -->
+        <div class="filter-panel" id="type-filter-panel">
+          <h3>Job Type <button onclick="clearFilter('type')">Clear</button></h3>
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input type="checkbox" name="type" value="Full-time" onchange="applyFilters()">
+              Full-time <span class="count-badge" id="cnt-full">0</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="type" value="Part-time" onchange="applyFilters()">
+              Part-time <span class="count-badge" id="cnt-part">0</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="type" value="Contract" onchange="applyFilters()">
+              Contract <span class="count-badge" id="cnt-contract">0</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="filter-panel" id="location-filter-panel">
+          <h3>Work Mode <button onclick="clearFilter('remote')">Clear</button></h3>
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input type="checkbox" name="remote" value="remote" onchange="applyFilters()">
+              Remote Only
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="remote" value="onsite" onchange="applyFilters()">
+              On-site Only
+            </label>
+          </div>
+        </div>
+
+        <!-- Salary -->
+        <div class="filter-panel">
+          <h3>Min Salary</h3>
+          <div class="salary-range">
+            <input type="range" id="salary-range" min="0" max="200000" step="10000" value="0" oninput="onSalaryChange(this.value)">
+            <div class="range-labels">
+              <span>$0</span>
+              <span id="salary-val" style="color:var(--accent);font-weight:700">Any</span>
+              <span>$200k+</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-ghost btn-block btn-sm" onclick="clearAllFilters()">Clear All Filters</button>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="jobs-main">
+        <!-- Search Bar -->
+        <div class="jobs-search-bar">
+          <div class="search-bar">
+            <div class="search-field">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input type="text" id="search-input" placeholder="Search jobs, companies, keywords..."/>
+            </div>
+            <div class="search-divider"></div>
+            <div class="search-field">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <input type="text" id="location-input" placeholder="Location..."/>
+            </div>
+            <button class="btn btn-primary" onclick="applyFilters()">Search</button>
+          </div>
+        </div>
+
+        <!-- Type Chips -->
+        <div class="filter-chips" id="type-chips">
+          <button class="chip active" data-type="" onclick="chipSelect(this)">All Jobs</button>
+          <button class="chip" data-type="Full-time" onclick="chipSelect(this)">Full-time</button>
+          <button class="chip" data-type="Part-time" onclick="chipSelect(this)">Part-time</button>
+          <button class="chip" data-type="Contract" onclick="chipSelect(this)">Contract</button>
+          <button class="chip" data-remote="true" onclick="remoteChip(this)">🌐 Remote</button>
+        </div>
+
+        <!-- Active Filters -->
+        <div class="active-filters" id="active-filters"></div>
+
+        <!-- Header -->
+        <div class="jobs-header">
+          <div class="jobs-count" id="jobs-count">Loading...</div>
+          <select class="sort-select" onchange="applyFilters()" id="sort-select">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="salary-high">Highest Salary</option>
+            <option value="salary-low">Lowest Salary</option>
+          </select>
+        </div>
+
+        <!-- Jobs Grid -->
+        <div class="jobs-grid" id="jobs-grid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2025 NextHire. All rights reserved.</span>
+        <a href="index.html" class="nav-logo" style="font-size:16px"><span class="dot"></span>Next<span>Hire</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    const JOBS_PER_PAGE = 6;
+    let currentPage = 1;
+    let filteredJobs = [];
+    let chipTypeFilter = '';
+    let chipRemote = false;
+    let salaryMin = 0;
+
+    function onSalaryChange(val) {
+      salaryMin = parseInt(val);
+      const label = document.getElementById('salary-val');
+      label.textContent = salaryMin === 0 ? 'Any' : '$' + (salaryMin/1000) + 'k+';
+      applyFilters();
+    }
+
+    function chipSelect(btn) {
+      document.querySelectorAll('.filter-chips .chip[data-type]').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      chipTypeFilter = btn.dataset.type;
+      applyFilters();
+    }
+
+    function remoteChip(btn) {
+      btn.classList.toggle('active');
+      chipRemote = btn.classList.contains('active');
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const loc = document.getElementById('location-input').value.trim().toLowerCase();
+      const sort = document.getElementById('sort-select').value;
+
+      const checkedCats = [...document.querySelectorAll('input[name="category"]:checked')].map(i => i.value);
+      const checkedTypes = [...document.querySelectorAll('input[name="type"]:checked')].map(i => i.value);
+      const checkedRemote = [...document.querySelectorAll('input[name="remote"]:checked')].map(i => i.value);
+
+      let jobs = Storage.getJobs();
+
+      if (q) jobs = jobs.filter(j =>
+        j.title.toLowerCase().includes(q) ||
+        j.company.toLowerCase().includes(q) ||
+        (j.description && j.description.toLowerCase().includes(q)) ||
+        (j.category && j.category.toLowerCase().includes(q))
+      );
+
+      if (loc) jobs = jobs.filter(j => j.location.toLowerCase().includes(loc));
+
+      if (checkedCats.length) jobs = jobs.filter(j => checkedCats.includes(j.category));
+
+      const activeTypes = chipTypeFilter ? [chipTypeFilter] : checkedTypes;
+      if (activeTypes.length) jobs = jobs.filter(j => activeTypes.includes(j.type));
+
+      if (chipRemote) jobs = jobs.filter(j => j.isRemote);
+      else if (checkedRemote.includes('remote')) jobs = jobs.filter(j => j.isRemote);
+      else if (checkedRemote.includes('onsite')) jobs = jobs.filter(j => !j.isRemote);
+
+      if (salaryMin > 0) jobs = jobs.filter(j => j.salaryMin >= salaryMin);
+
+      if (sort === 'newest') jobs.sort((a, b) => new Date(b.postedDate) - new Date(a.postedDate));
+      else if (sort === 'oldest') jobs.sort((a, b) => new Date(a.postedDate) - new Date(b.postedDate));
+      else if (sort === 'salary-high') jobs.sort((a, b) => b.salaryMin - a.salaryMin);
+      else if (sort === 'salary-low') jobs.sort((a, b) => a.salaryMin - b.salaryMin);
+
+      filteredJobs = jobs;
+      currentPage = 1;
+      renderJobs();
+      renderPagination();
+      renderActiveFilters(q, loc, checkedCats, activeTypes, checkedRemote);
+    }
+
+    function renderJobs() {
+      const grid = document.getElementById('jobs-grid');
+      const countEl = document.getElementById('jobs-count');
+      const start = (currentPage - 1) * JOBS_PER_PAGE;
+      const pageJobs = filteredJobs.slice(start, start + JOBS_PER_PAGE);
+
+      countEl.innerHTML = `Showing <strong>${pageJobs.length}</strong> of <strong>${filteredJobs.length}</strong> jobs`;
+
+      if (filteredJobs.length === 0) {
+        grid.innerHTML = `
+          <div class="no-results" style="grid-column:1/-1">
+            <div class="icon">🔍</div>
+            <h3>No jobs found</h3>
+            <p>Try adjusting your search terms or clearing filters.</p>
+            <button class="btn btn-outline" style="margin-top:16px" onclick="clearAllFilters()">Clear Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = pageJobs.map(j => renderJobCard(j)).join('');
+    }
+
+    function renderPagination() {
+      const totalPages = Math.ceil(filteredJobs.length / JOBS_PER_PAGE);
+      const pg = document.getElementById('pagination');
+      if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+      let html = `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>`;
+      for (let i = 1; i <= totalPages; i++) {
+        html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      }
+      html += `<button class="page-btn" onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>`;
+      pg.innerHTML = html;
+    }
+
+    function goPage(p) {
+      const total = Math.ceil(filteredJobs.length / JOBS_PER_PAGE);
+      if (p < 1 || p > total) return;
+      currentPage = p;
+      renderJobs();
+      renderPagination();
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+    }
+
+    function renderActiveFilters(q, loc, cats, types, remote) {
+      const container = document.getElementById('active-filters');
+      const tags = [];
+      if (q) tags.push({ label: `"${q}"`, key: 'q' });
+      if (loc) tags.push({ label: `📍 ${loc}`, key: 'loc' });
+      cats.forEach(c => tags.push({ label: c, key: 'cat_' + c }));
+      types.forEach(t => tags.push({ label: t, key: 'type_' + t }));
+      if (chipRemote) tags.push({ label: '🌐 Remote', key: 'remote' });
+      if (salaryMin > 0) tags.push({ label: `$${salaryMin/1000}k+`, key: 'salary' });
+      container.innerHTML = tags.map(t => `
+        <div class="active-filter-tag">${t.label} <button onclick="removeFilter('${t.key}')">×</button></div>
+      `).join('');
+    }
+
+    function removeFilter(key) {
+      if (key === 'q') document.getElementById('search-input').value = '';
+      else if (key === 'loc') document.getElementById('location-input').value = '';
+      else if (key === 'remote') { chipRemote = false; document.querySelectorAll('.chip[data-remote]').forEach(c => c.classList.remove('active')); }
+      else if (key === 'salary') { salaryMin = 0; document.getElementById('salary-range').value = 0; document.getElementById('salary-val').textContent = 'Any'; }
+      else if (key.startsWith('cat_')) {
+        const val = key.replace('cat_', '');
+        document.querySelectorAll('input[name="category"]').forEach(i => { if (i.value === val) i.checked = false; });
+      } else if (key.startsWith('type_')) {
+        const val = key.replace('type_', '');
+        document.querySelectorAll('input[name="type"]').forEach(i => { if (i.value === val) i.checked = false; });
+        chipTypeFilter = '';
+        document.querySelectorAll('.chip[data-type]').forEach(c => c.classList.remove('active'));
+        document.querySelector('.chip[data-type=""]')?.classList.add('active');
+      }
+      applyFilters();
+    }
+
+    function clearFilter(type) {
+      if (type === 'category') document.querySelectorAll('input[name="category"]').forEach(i => i.checked = false);
+      if (type === 'type') { document.querySelectorAll('input[name="type"]').forEach(i => i.checked = false); chipTypeFilter = ''; document.querySelector('.chip[data-type=""]')?.classList.add('active'); }
+      if (type === 'remote') document.querySelectorAll('input[name="remote"]').forEach(i => i.checked = false);
+      applyFilters();
+    }
+
+    function clearAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('location-input').value = '';
+      document.querySelectorAll('input[type="checkbox"]').forEach(i => i.checked = false);
+      chipTypeFilter = ''; chipRemote = false; salaryMin = 0;
+      document.getElementById('salary-range').value = 0;
+      document.getElementById('salary-val').textContent = 'Any';
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      document.querySelector('.chip[data-type=""]')?.classList.add('active');
+      applyFilters();
+    }
+
+    function toggleFilters() {
+      const panels = document.querySelectorAll('.filter-panel');
+      panels.forEach(p => p.classList.toggle('show'));
+    }
+
+    function buildCategoryCheckboxes() {
+      const jobs = Storage.getJobs();
+      const cats = [...new Set(jobs.map(j => j.category))].filter(Boolean);
+      const container = document.getElementById('category-checkboxes');
+      container.innerHTML = cats.map(c => {
+        const count = jobs.filter(j => j.category === c).length;
+        return `
+          <label class="checkbox-item">
+            <input type="checkbox" name="category" value="${c}" onchange="applyFilters()">
+            ${c} <span class="count-badge">${count}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function updateTypeCounts() {
+      const jobs = Storage.getJobs();
+      document.getElementById('cnt-full').textContent = jobs.filter(j => j.type === 'Full-time').length;
+      document.getElementById('cnt-part').textContent = jobs.filter(j => j.type === 'Part-time').length;
+      document.getElementById('cnt-contract').textContent = jobs.filter(j => j.type === 'Contract').length;
+    }
+
+    // Read URL params
+    function readUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q');
+      const loc = params.get('location');
+      const cat = params.get('category');
+      if (q) document.getElementById('search-input').value = q;
+      if (loc) document.getElementById('location-input').value = loc;
+      if (cat) {
+        const checkbox = document.querySelector(`input[name="category"][value="${cat}"]`);
+        if (checkbox) checkbox.checked = true;
+      }
+    }
+
+    buildCategoryCheckboxes();
+    updateTypeCounts();
+    readUrlParams();
+    applyFilters();
+
+    // Listen for search
+    document.getElementById('search-input').addEventListener('keypress', e => { if (e.key === 'Enter') applyFilters(); });
+    document.getElementById('location-input').addEventListener('keypress', e => { if (e.key === 'Enter') applyFilters(); });
+    document.getElementById('search-input').addEventListener('input', () => applyFilters());
+    document.getElementById('location-input').addEventListener('input', () => applyFilters());
+  </script>
+</body>
+</html>

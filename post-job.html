@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Post a Job – NextHire</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .post-job-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 32px;
+      padding: 100px 0 80px;
+    }
+
+    /* ===== FORM CARD ===== */
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .form-card-header {
+      padding: 32px 40px 24px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(0,212,255,0.06) 0%, rgba(123,63,255,0.04) 100%);
+    }
+
+    .form-card-header h1 { font-size: 26px; margin-bottom: 6px; }
+    .form-card-header p { font-size: 15px; color: var(--text-secondary); }
+
+    .form-card-body { padding: 40px; }
+
+    /* ===== STEP INDICATOR ===== */
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 36px;
+    }
+
+    .step-dot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      position: relative;
+    }
+
+    .step-dot:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 36px;
+      right: 0;
+      height: 1px;
+      background: var(--border);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .step-dot.active:not(:last-child)::after { background: var(--accent); }
+
+    .step-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      flex-shrink: 0;
+      z-index: 1;
+      transition: var(--transition);
+    }
+
+    .step-dot.active .step-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #07091A;
+      box-shadow: 0 0 16px rgba(0,212,255,0.4);
+    }
+
+    .step-dot.done .step-num {
+      background: rgba(0,212,255,0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .step-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      display: none;
+    }
+
+    .step-dot.active .step-label { color: var(--accent); display: block; }
+
+    /* ===== FORM SECTIONS ===== */
+    .form-step { display: none; }
+    .form-step.active { display: block; animation: fadeInUp 0.3s ease; }
+
+    .form-section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 20px;
+      margin-top: 32px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-section-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+    /* ===== TAGS INPUT ===== */
+    .tags-input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      cursor: text;
+      transition: var(--transition);
+      min-height: 48px;
+    }
+
+    .tags-input:focus-within {
+      border-color: var(--accent);
+      background: rgba(0,212,255,0.05);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(0,212,255,0.2);
+      color: var(--accent);
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .tag button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      line-height: 1;
+      opacity: 0.7;
+    }
+
+    .tag button:hover { opacity: 1; }
+
+    .tags-input input {
+      flex: 1;
+      min-width: 160px;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: var(--font-body);
+      padding: 4px;
+    }
+
+    .tags-input input::placeholder { color: var(--text-muted); }
+
+    /* ===== FORM NAV BUTTONS ===== */
+    .form-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ===== PREVIEW CARD ===== */
+    .preview-sidebar { position: sticky; top: 90px; height: fit-content; }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .preview-header h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    .preview-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .preview-card-top {
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(0,212,255,0.05) 0%, transparent 100%);
+    }
+
+    .preview-card-body { padding: 24px; }
+
+    .preview-logo {
+      width: 52px; height: 52px;
+      border-radius: 12px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      font-family: var(--font-heading);
+      margin-bottom: 16px;
+    }
+
+    .preview-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+    .preview-company { font-size: 14px; color: var(--text-secondary); margin-bottom: 16px; }
+
+    .preview-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .preview-meta .meta-item { font-size: 13px; }
+    .preview-salary { font-size: 22px; font-weight: 800; color: var(--accent); font-family: var(--font-heading); }
+
+    .tips-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 16px;
+    }
+
+    .tips-card h4 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .tip-icon { color: var(--accent); flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+
+    /* ===== CHAR COUNTER ===== */
+    .char-counter {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* ===== SUCCESS STATE ===== */
+    .success-state {
+      text-align: center;
+      padding: 60px 40px;
+      display: none;
+    }
+
+    .success-state .success-icon {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: var(--green-dim);
+      border: 2px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 24px;
+    }
+
+    .success-state h2 { font-size: 26px; margin-bottom: 12px; }
+    .success-state p { color: var(--text-secondary); font-size: 16px; max-width: 400px; margin: 0 auto 32px; }
+    .success-state .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    @media (max-width: 900px) {
+      .post-job-layout { grid-template-columns: 1fr; padding-top: 24px; }
+      .preview-sidebar { position: static; }
+      .form-card-body { padding: 24px; }
+      .step-label { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo"><span class="dot"></span>Next<span>Hire</span></a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="jobs.html">Browse Jobs</a>
+        <a href="post-job.html">Post a Job</a>
+        <a href="dashboard.html" id="dash-nav-link">Dashboard</a>
+        <a href="auth.html" id="auth-nav-link">Login</a>
+      </div>
+      <div class="nav-actions">
+        <a href="auth.html" class="btn btn-ghost btn-sm">Login</a>
+        <a href="post-job.html" class="btn btn-primary btn-sm">Post Job</a>
+      </div>
+      <button class="nav-hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="post-job-layout">
+
+      <!-- FORM -->
+      <main>
+        <div class="form-card">
+          <div class="form-card-header">
+            <h1>Post a <span class="gradient-text">Job Listing</span></h1>
+            <p>Reach thousands of qualified candidates. Fill in the details below to get started.</p>
+          </div>
+          <div class="form-card-body" id="form-body">
+
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+              <div class="step-dot active" id="step-dot-1">
+                <div class="step-num">1</div>
+                <span class="step-label">Job Info</span>
+              </div>
+              <div class="step-dot" id="step-dot-2">
+                <div class="step-num">2</div>
+                <span class="step-label">Details</span>
+              </div>
+              <div class="step-dot" id="step-dot-3">
+                <div class="step-num">3</div>
+                <span class="step-label">Requirements</span>
+              </div>
+            </div>
+
+            <form id="post-job-form" novalidate>
+
+              <!-- STEP 1: Basic Info -->
+              <div class="form-step active" id="step-1">
+                <div class="form-section-title">Basic Information</div>
+
+                <div class="grid-2" style="gap:20px">
+                  <div class="form-group">
+                    <label class="form-label">Job Title *</label>
+                    <input type="text" class="form-control" id="job-title" placeholder="e.g. Senior Frontend Developer" oninput="updatePreview()"/>
+                    <div class="form-error" id="err-title">Job title is required</div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Company Name *</label>
+                    <input type="text" class="form-control" id="company-name" placeholder="e.g. TechNova Inc." oninput="updatePreview()"/>
+                    <div class="form-error" id="err-company">Company name is required</div>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="gap:20px">
+                  <div class="form-group">
+                    <label class="form-label">Location *</label>
+                    <input type="text" class="form-control" id="job-location" placeholder="e.g. New York, NY or Remote" oninput="updatePreview()"/>
+                    <div class="form-error" id="err-location">Location is required</div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Job Type *</label>
+                    <select class="form-control" id="job-type" onchange="updatePreview()">
+                      <option value="">Select type...</option>
+                      <option value="Full-time">Full-time</option>
+                      <option value="Part-time">Part-time</option>
+                      <option value="Contract">Contract</option>
+                      <option value="Internship">Internship</option>
+                      <option value="Freelance">Freelance</option>
+                    </select>
+                    <div class="form-error" id="err-type">Please select a job type</div>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="gap:20px">
+                  <div class="form-group">
+                    <label class="form-label">Category *</label>
+                    <select class="form-control" id="job-category" onchange="updatePreview()">
+                      <option value="">Select category...</option>
+                      <option value="IT">IT & Engineering</option>
+                      <option value="Marketing">Marketing</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Design">Design</option>
+                      <option value="HR">Human Resources</option>
+                      <option value="Sales">Sales</option>
+                      <option value="Healthcare">Healthcare</option>
+                      <option value="Legal">Legal</option>
+                      <option value="Education">Education</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <div class="form-error" id="err-category">Please select a category</div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Salary Range *</label>
+                    <input type="text" class="form-control" id="job-salary" placeholder="e.g. $80k – $110k" oninput="updatePreview()"/>
+                    <div class="form-error" id="err-salary">Please enter a salary range</div>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Min Salary (for filtering)</label>
+                  <input type="number" class="form-control" id="job-salary-min" placeholder="e.g. 80000" min="0"/>
+                </div>
+
+                <div class="form-nav">
+                  <span style="font-size:14px;color:var(--text-muted)">Step 1 of 3</span>
+                  <button type="button" class="btn btn-primary" onclick="nextStep(1)">Next: Job Details →</button>
+                </div>
+              </div>
+
+              <!-- STEP 2: Description -->
+              <div class="form-step" id="step-2">
+                <div class="form-section-title">Job Description</div>
+
+                <div class="form-group">
+                  <label class="form-label">Full Description *</label>
+                  <textarea class="form-control" id="job-description" rows="7" placeholder="Describe the role, team, and what makes this opportunity exciting..." oninput="updatePreview(); updateCharCount(this, 'desc-count', 2000)" style="resize:vertical"></textarea>
+                  <div class="char-counter"><span id="desc-count">0</span> / 2000 characters</div>
+                  <div class="form-error" id="err-desc">Description is required (min 50 characters)</div>
+                </div>
+
+                <div class="form-section-title">Responsibilities</div>
+                <div class="form-group">
+                  <label class="form-label">Key Responsibilities</label>
+                  <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Press Enter or comma to add each responsibility</p>
+                  <div class="tags-input" id="resp-input-container" onclick="document.getElementById('resp-input').focus()">
+                    <input type="text" id="resp-input" placeholder="e.g. Build responsive UI components" onkeydown="handleTagInput(event, 'responsibilities')"/>
+                  </div>
+                  <div id="resp-tags" style="display:none"></div>
+                </div>
+
+                <div class="form-nav">
+                  <button type="button" class="btn btn-ghost" onclick="prevStep(2)">← Back</button>
+                  <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next: Requirements →</button>
+                </div>
+              </div>
+
+              <!-- STEP 3: Requirements -->
+              <div class="form-step" id="step-3">
+                <div class="form-section-title">Requirements</div>
+
+                <div class="form-group">
+                  <label class="form-label">Skills & Requirements *</label>
+                  <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Press Enter or comma to add each requirement</p>
+                  <div class="tags-input" id="req-input-container" onclick="document.getElementById('req-input').focus()">
+                    <input type="text" id="req-input" placeholder="e.g. 3+ years React experience" onkeydown="handleTagInput(event, 'requirements')"/>
+                  </div>
+                  <div class="form-error" id="err-req">Add at least one requirement</div>
+                </div>
+
+                <div class="form-section-title">Contact & Application</div>
+
+                <div class="form-group">
+                  <label class="form-label">Contact Email *</label>
+                  <input type="email" class="form-control" id="contact-email" placeholder="hr@yourcompany.com"/>
+                  <div class="form-error" id="err-contact">Please enter a valid contact email</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Application Deadline</label>
+                  <input type="date" class="form-control" id="app-deadline" min=""/>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+                    <input type="checkbox" id="is-featured" style="width:18px;height:18px;accent-color:var(--accent)"/>
+                    <span>Mark as Featured <span style="color:var(--text-muted);font-size:12px;font-weight:400">(highlighted in search results)</span></span>
+                  </label>
+                </div>
+
+                <div class="form-nav">
+                  <button type="button" class="btn btn-ghost" onclick="prevStep(3)">← Back</button>
+                  <button type="submit" class="btn btn-primary btn-lg" onclick="submitJob(event)" id="post-btn">
+                    🚀 Publish Job Listing
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- SUCCESS STATE -->
+          <div class="success-state" id="success-state">
+            <div class="success-icon">✓</div>
+            <h2>Job Published!</h2>
+            <p>Your job listing is now live and visible to thousands of qualified candidates.</p>
+            <div class="actions">
+              <a href="dashboard.html" class="btn btn-primary">View Dashboard</a>
+              <a href="jobs.html" class="btn btn-ghost">Browse All Jobs</a>
+              <button class="btn btn-outline" onclick="postAnother()">Post Another Job</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- SIDEBAR PREVIEW -->
+      <aside class="preview-sidebar">
+        <div class="preview-header">
+          <h3>Live Preview</h3>
+          <div class="live-badge"><div class="live-dot"></div>Live</div>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-card-top">
+            <div class="preview-logo" id="prev-logo">NH</div>
+            <div class="preview-title" id="prev-title">Job Title</div>
+            <div class="preview-company" id="prev-company">Company Name</div>
+            <div class="preview-meta">
+              <span class="meta-item badge badge-gray" id="prev-type">Type</span>
+              <span class="meta-item badge badge-accent" id="prev-cat">Category</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="meta-item" style="font-size:13px;color:var(--text-secondary)">
+                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span id="prev-loc">Location</span>
+              </span>
+            </div>
+          </div>
+          <div class="preview-card-body">
+            <div class="preview-salary" id="prev-salary">$0 – $0</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;margin-bottom:20px">Annual salary range</div>
+            <button class="btn btn-primary btn-block" style="pointer-events:none">Apply Now →</button>
+          </div>
+        </div>
+
+        <!-- TIPS -->
+        <div class="tips-card">
+          <h4>💡 Posting Tips</h4>
+          <div class="tip-item"><span class="tip-icon">✓</span>Be specific about the role and team to attract better candidates.</div>
+          <div class="tip-item"><span class="tip-icon">✓</span>Include salary range — listings with salaries get 3x more applicants.</div>
+          <div class="tip-item"><span class="tip-icon">✓</span>List 5–8 key requirements. Too many can discourage great candidates.</div>
+          <div class="tip-item"><span class="tip-icon">✓</span>Highlight what makes your company unique and exciting.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2025 NextHire. All rights reserved.</span>
+        <a href="index.html" class="nav-logo" style="font-size:16px"><span class="dot"></span>Next<span>Hire</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    let currentStep = 1;
+    const tagData = { responsibilities: [], requirements: [] };
+
+    // Set min date for deadline
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('app-deadline').min = today;
+
+    // ===== STEP NAVIGATION =====
+    function showStep(step) {
+      document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+      document.getElementById(`step-${step}`).classList.add('active');
+
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById(`step-dot-${i}`);
+        dot.classList.remove('active', 'done');
+        if (i === step) dot.classList.add('active');
+        else if (i < step) dot.classList.add('done');
+      }
+      currentStep = step;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateStep1() {
+      let valid = true;
+      const fields = [
+        { id: 'job-title', errId: 'err-title' },
+        { id: 'company-name', errId: 'err-company' },
+        { id: 'job-location', errId: 'err-location' },
+        { id: 'job-type', errId: 'err-type' },
+        { id: 'job-category', errId: 'err-category' },
+        { id: 'job-salary', errId: 'err-salary' }
+      ];
+
+      fields.forEach(({ id, errId }) => {
+        const el = document.getElementById(id);
+        const err = document.getElementById(errId);
+        if (!el.value.trim()) {
+          el.classList.add('error');
+          err.classList.add('show');
+          valid = false;
+        } else {
+          el.classList.remove('error');
+          err.classList.remove('show');
+        }
+      });
+      return valid;
+    }
+
+    function validateStep2() {
+      const desc = document.getElementById('job-description').value.trim();
+      const err = document.getElementById('err-desc');
+      if (desc.length < 50) {
+        document.getElementById('job-description').classList.add('error');
+        err.classList.add('show');
+        return false;
+      }
+      document.getElementById('job-description').classList.remove('error');
+      err.classList.remove('show');
+      return true;
+    }
+
+    function validateStep3() {
+      let valid = true;
+      const email = document.getElementById('contact-email').value.trim();
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRe.test(email)) {
+        document.getElementById('contact-email').classList.add('error');
+        document.getElementById('err-contact').classList.add('show');
+        valid = false;
+      } else {
+        document.getElementById('contact-email').classList.remove('error');
+        document.getElementById('err-contact').classList.remove('show');
+      }
+
+      if (tagData.requirements.length === 0) {
+        document.getElementById('err-req').classList.add('show');
+        valid = false;
+      } else {
+        document.getElementById('err-req').classList.remove('show');
+      }
+
+      return valid;
+    }
+
+    function nextStep(current) {
+      if (current === 1 && !validateStep1()) return;
+      if (current === 2 && !validateStep2()) return;
+      showStep(current + 1);
+    }
+
+    function prevStep(current) {
+      showStep(current - 1);
+    }
+
+    // ===== TAGS INPUT =====
+    function handleTagInput(event, type) {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        const input = event.target;
+        const val = input.value.replace(',', '').trim();
+        if (val && !tagData[type].includes(val)) {
+          tagData[type].push(val);
+          renderTags(type);
+        }
+        input.value = '';
+      }
+      if (event.key === 'Backspace' && event.target.value === '' && tagData[type].length) {
+        tagData[type].pop();
+        renderTags(type);
+      }
+    }
+
+    function renderTags(type) {
+      const containerId = type === 'responsibilities' ? 'resp-input-container' : 'req-input-container';
+      const inputId = type === 'responsibilities' ? 'resp-input' : 'req-input';
+      const container = document.getElementById(containerId);
+      const input = document.getElementById(inputId);
+
+      // Remove old tags
+      container.querySelectorAll('.tag').forEach(t => t.remove());
+
+      // Re-insert tags before input
+      tagData[type].forEach((tag, i) => {
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `${tag}<button type="button" onclick="removeTag('${type}',${i})">×</button>`;
+        container.insertBefore(tagEl, input);
+      });
+    }
+
+    function removeTag(type, index) {
+      tagData[type].splice(index, 1);
+      renderTags(type);
+    }
+
+    // ===== PREVIEW =====
+    function updatePreview() {
+      const title = document.getElementById('job-title').value || 'Job Title';
+      const company = document.getElementById('company-name').value || 'Company Name';
+      const location = document.getElementById('job-location').value || 'Location';
+      const type = document.getElementById('job-type').value || 'Type';
+      const cat = document.getElementById('job-category').value || 'Category';
+      const salary = document.getElementById('job-salary').value || '$0 – $0';
+
+      document.getElementById('prev-title').textContent = title;
+      document.getElementById('prev-company').textContent = company;
+      document.getElementById('prev-location') && (document.getElementById('prev-loc').textContent = location);
+      document.getElementById('prev-loc').textContent = location;
+      document.getElementById('prev-type').textContent = type;
+      document.getElementById('prev-cat').textContent = cat;
+      document.getElementById('prev-salary').textContent = salary;
+      document.getElementById('prev-logo').textContent = company.slice(0, 2).toUpperCase() || 'NH';
+    }
+
+    // ===== CHAR COUNTER =====
+    function updateCharCount(el, countId, max) {
+      const len = el.value.length;
+      const el2 = document.getElementById(countId);
+      el2.textContent = len;
+      el2.style.color = len > max * 0.9 ? '#FF4D6D' : 'var(--text-muted)';
+    }
+
+    // ===== SUBMIT =====
+    function submitJob(e) {
+      e.preventDefault();
+      if (!validateStep3()) return;
+
+      const btn = document.getElementById('post-btn');
+      btn.textContent = 'Publishing...';
+      btn.disabled = true;
+
+      const job = {
+        title: document.getElementById('job-title').value.trim(),
+        company: document.getElementById('company-name').value.trim(),
+        location: document.getElementById('job-location').value.trim(),
+        type: document.getElementById('job-type').value,
+        category: document.getElementById('job-category').value,
+        salary: document.getElementById('job-salary').value.trim(),
+        salaryMin: parseInt(document.getElementById('job-salary-min').value) || 0,
+        description: document.getElementById('job-description').value.trim(),
+        responsibilities: tagData.responsibilities,
+        requirements: tagData.requirements,
+        contactEmail: document.getElementById('contact-email').value.trim(),
+        deadline: document.getElementById('app-deadline').value,
+        featured: document.getElementById('is-featured').checked
+      };
+
+      setTimeout(() => {
+        Storage.saveJob(job);
+        document.getElementById('form-body').style.display = 'none';
+        document.getElementById('success-state').style.display = 'block';
+        showToast('🎉 Job listing published successfully!', 'success', 5000);
+        btn.textContent = 'Publish Job Listing';
+        btn.disabled = false;
+      }, 1200);
+    }
+
+    function postAnother() {
+      document.getElementById('post-job-form').reset();
+      tagData.responsibilities = [];
+      tagData.requirements = [];
+      renderTags('responsibilities');
+      renderTags('requirements');
+      document.getElementById('form-body').style.display = 'block';
+      document.getElementById('success-state').style.display = 'none';
+      showStep(1);
+      updatePreview();
+    }
+
+    // Clear errors on input
+    document.querySelectorAll('.form-control').forEach(el => {
+      el.addEventListener('input', () => {
+        el.classList.remove('error');
+        const nextSibling = el.nextElementSibling;
+        if (nextSibling?.classList.contains('form-error')) {
+          nextSibling.classList.remove('show');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
